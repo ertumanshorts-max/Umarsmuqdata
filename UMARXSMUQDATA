@@ -1,0 +1,110 @@
+<?php
+// 1. Database Connection Configuration
+$host = "localhost";
+$username = "root";       // XAMPP default username
+$password = "";           // XAMPP default password
+$dbname = "umarsmuqdata"; // Aapka database name
+
+// Connection create karna
+$conn = new mysqli($host, $username, $password, $dbname);
+
+$search_result = null;
+$error_msg = null;
+
+if (isset($_POST['search_btn'])) {
+    $search_input = trim($_POST['search_input']);
+    
+    if (empty($search_input)) {
+        $error_msg = "Please enter a Mobile Number or CNIC.";
+    } else {
+        if ($conn->connect_error) {
+            $error_msg = "Database Connection Failed: " . $conn->connect_error;
+        } else {
+            // Prepared Statement: Yeh query mobile_number YA cnic dono ko check karegi
+            $stmt = $conn->prepare("SELECT full_name, cnic, mobile_number, network, activation_date FROM sim_details WHERE mobile_number = ? OR cnic = ?");
+            if ($stmt) {
+                $stmt->bind_param("ss", $search_input, $search_input);
+                $stmt->execute();
+                $result = $stmt->get_result();
+                
+                if ($result->num_rows > 0) {
+                    $search_result = $result->fetch_assoc();
+                } else {
+                    $error_msg = "No record found for this Number or CNIC!";
+                }
+                $stmt->close();
+            } else {
+                $error_msg = "Query Error! Make sure your 'sim_details' table is updated.";
+            }
+        }
+    }
+}
+?>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIM & CNIC Tracker - Umarsmuqdata</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f2f5; margin: 0; padding: 20px; text-align: center; }
+        .container { background: white; max-width: 450px; margin: 40px auto; padding: 30px; border-radius: 12px; box-shadow: 0px 4px 15px rgba(0,0,0,0.1); }
+        h2 { color: #333; margin-bottom: 5px; }
+        p.subtitle { color: #666; font-size: 14px; margin-bottom: 25px; }
+        input[type="text"] { width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; font-size: 16px; text-align: center; }
+        button.search-btn { width: 100%; padding: 12px; background-color: #007bff; color: white; border: none; border-radius: 6px; font-size: 16px; cursor: pointer; font-weight: bold; transition: 0.3s; }
+        button.search-btn:hover { background-color: #0056b3; }
+        .result-box { margin-top: 25px; text-align: left; background: #f8f9fa; padding: 15px; border-left: 5px solid #28a745; border-radius: 4px; }
+        .error-box { margin-top: 25px; text-align: left; background: #fff3cd; color: #856404; padding: 15px; border-left: 5px solid #ffc107; border-radius: 4px; }
+        .result-box p { margin: 8px 0; font-size: 15px; color: #333; }
+        
+        /* WhatsApp Button Styling */
+        .whatsapp-section { margin-top: 30px; padding-top: 20px; border-top: 1px solid #eee; }
+        .whatsapp-btn { display: inline-block; width: 94%; padding: 12px; background-color: #25D366; color: white; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 15px; transition: 0.3s; box-shadow: 0px 2px 5px rgba(0,0,0,0.1); }
+        .whatsapp-btn:hover { background-color: #20ba5a; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>SIM & CNIC Tracker</h2>
+    <p class="subtitle">Database: <strong>umarsmuqdata</strong></p>
+    
+    <!-- Search Form (Accepts Mobile or CNIC) -->
+    <form method="POST" action="">
+        <input type="text" name="search_input" placeholder="Enter Mobile Number or CNIC" value="<?php echo isset($_POST['search_input']) ? htmlspecialchars($_POST['search_input']) : ''; ?>">
+        <button type="submit" name="search_btn" class="search-btn">Search Records</button>
+    </form>
+
+    <!-- Error Box -->
+    <?php if ($error_msg): ?>
+        <div class="error-box">
+            <strong>Notice:</strong> <?php echo $error_msg; ?>
+        </div>
+    <?php endif; ?>
+
+    <!-- Results Box -->
+    <?php if ($search_result): ?>
+        <div class="result-box">
+            <h3 style="margin-top:0; color:#28a745;">Record Found!</h3>
+            <p><strong>Name:</strong> <?php echo htmlspecialchars($search_result['full_name']); ?></p>
+            <p><strong>CNIC:</strong> <?php echo htmlspecialchars($search_result['cnic']); ?></p>
+            <p><strong>Mobile No:</strong> <?php echo htmlspecialchars($search_result['mobile_number']); ?></p>
+            <p><strong>Network:</strong> <?php echo htmlspecialchars($search_result['network']); ?></p>
+            <p><strong>Activation Date:</strong> <?php echo htmlspecialchars($search_result['activation_date']); ?></p>
+        </div>
+    <?php endif; ?>
+
+    <!-- WhatsApp Channel Link Section -->
+    <div class="whatsapp-section">
+        <p style="font-size: 13px; color: #777; margin-bottom: 10px;">For updates, join our official channel:</p>
+        <!-- APNA WHATSAPP LINK NICHE 'href' MEIN PASTE KAREIN -->
+        <a href=https://whatsapp.com/channel/0029VbDOMSuJUM2aIn4SXu3x target="_blank" class="whatsapp-btn">
+            🟢 Join Our WhatsApp Channel
+        </a>
+    </div>
+</div>
+
+</body>
+</html>
